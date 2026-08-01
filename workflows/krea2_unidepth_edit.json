@@ -1,0 +1,289 @@
+{
+  "last_node_id": 13,
+  "last_link_id": 16,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "UNETLoader",
+      "pos": [20, 30],
+      "size": [350, 82],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {"name": "unet_name", "type": "COMBO", "widget": {"name": "unet_name"}, "link": null},
+        {"name": "weight_dtype", "type": "COMBO", "widget": {"name": "weight_dtype"}, "link": null}
+      ],
+      "outputs": [{"name": "MODEL", "type": "MODEL", "links": [1]}],
+      "properties": {"Node name for S&R": "UNETLoader"},
+      "widgets_values": ["krea test\\krea2_turbo_fp8_scaled.safetensors", "default"]
+    },
+    {
+      "id": 2,
+      "type": "Krea2UniDepthLoRALoader",
+      "pos": [400, 30],
+      "size": [390, 330],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {"name": "model", "type": "MODEL", "link": 1},
+        {"name": "lora_name", "type": "COMBO", "widget": {"name": "lora_name"}, "link": null},
+        {"name": "base_strength", "type": "FLOAT", "widget": {"name": "base_strength"}, "link": null},
+        {"name": "early_blocks", "type": "FLOAT", "widget": {"name": "early_blocks"}, "link": null},
+        {"name": "middle_blocks", "type": "FLOAT", "widget": {"name": "middle_blocks"}, "link": null},
+        {"name": "late_blocks", "type": "FLOAT", "widget": {"name": "late_blocks"}, "link": null},
+        {"name": "text_fusion", "type": "FLOAT", "widget": {"name": "text_fusion"}, "link": null},
+        {"name": "attention", "type": "FLOAT", "widget": {"name": "attention"}, "link": null},
+        {"name": "mlp", "type": "FLOAT", "widget": {"name": "mlp"}, "link": null},
+        {"name": "other", "type": "FLOAT", "widget": {"name": "other"}, "link": null}
+      ],
+      "outputs": [
+        {"name": "model", "type": "MODEL", "links": [2]},
+        {"name": "patch_report", "type": "STRING", "links": null}
+      ],
+      "properties": {"Node name for S&R": "Krea2UniDepthLoRALoader"},
+      "widgets_values": ["krea2\\krea2_identity_edit_v1_2.safetensors", 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+    },
+    {
+      "id": 3,
+      "type": "CLIPLoader",
+      "pos": [20, 160],
+      "size": [350, 105],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {"name": "clip_name", "type": "COMBO", "widget": {"name": "clip_name"}, "link": null},
+        {"name": "type", "type": "COMBO", "widget": {"name": "type"}, "link": null},
+        {"name": "device", "type": "COMBO", "widget": {"name": "device"}, "link": null}
+      ],
+      "outputs": [{"name": "CLIP", "type": "CLIP", "links": [3]}],
+      "properties": {"Node name for S&R": "CLIPLoader"},
+      "widgets_values": ["qwen3vl_4b_fp8_scaled.safetensors", "krea2", "default"]
+    },
+    {
+      "id": 4,
+      "type": "VAELoader",
+      "pos": [20, 300],
+      "size": [350, 58],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [{"name": "vae_name", "type": "COMBO", "widget": {"name": "vae_name"}, "link": null}],
+      "outputs": [{"name": "VAE", "type": "VAE", "links": [4, 5]}],
+      "properties": {"Node name for S&R": "VAELoader"},
+      "widgets_values": ["qwen-image\\qwen_image_vae.safetensors"]
+    },
+    {
+      "id": 5,
+      "type": "LoadImage",
+      "pos": [20, 420],
+      "size": [350, 330],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {"name": "image", "type": "COMBO", "widget": {"name": "image"}, "link": null},
+        {"name": "upload", "type": "IMAGEUPLOAD", "widget": {"name": "upload"}, "link": null}
+      ],
+      "outputs": [
+        {"name": "IMAGE", "type": "IMAGE", "links": [6]},
+        {"name": "MASK", "type": "MASK", "links": null}
+      ],
+      "properties": {"Node name for S&R": "LoadImage"},
+      "widgets_values": ["choose_source_image.png", "image"]
+    },
+    {
+      "id": 6,
+      "type": "Krea2UniDepthReferenceStack",
+      "pos": [420, 470],
+      "size": [360, 245],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {"name": "image", "type": "IMAGE", "link": 6},
+        {"name": "references", "type": "KREA2_UNIDEPTH_REFERENCES", "link": null},
+        {"name": "fit_mode", "type": "COMBO", "widget": {"name": "fit_mode"}, "link": null},
+        {"name": "image_mode", "type": "COMBO", "widget": {"name": "image_mode"}, "link": null},
+        {"name": "vision_grounding", "type": "BOOLEAN", "widget": {"name": "vision_grounding"}, "link": null},
+        {"name": "pad_value", "type": "FLOAT", "widget": {"name": "pad_value"}, "link": null}
+      ],
+      "outputs": [
+        {"name": "references", "type": "KREA2_UNIDEPTH_REFERENCES", "links": [7, 8]},
+        {"name": "count", "type": "INT", "links": null}
+      ],
+      "properties": {"Node name for S&R": "Krea2UniDepthReferenceStack"},
+      "widgets_values": ["center_crop", "rgb", true, 0.0]
+    },
+    {
+      "id": 7,
+      "type": "Krea2UniDepthGroundedPrompt",
+      "pos": [830, 170],
+      "size": [430, 320],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {"name": "clip", "type": "CLIP", "link": 3},
+        {"name": "positive_prompt", "type": "STRING", "widget": {"name": "positive_prompt"}, "link": null},
+        {"name": "negative_prompt", "type": "STRING", "widget": {"name": "negative_prompt"}, "link": null},
+        {"name": "references", "type": "KREA2_UNIDEPTH_REFERENCES", "link": 7},
+        {"name": "image", "type": "IMAGE", "link": null},
+        {"name": "grounding_longest_edge", "type": "INT", "widget": {"name": "grounding_longest_edge"}, "link": null},
+        {"name": "ground_negative", "type": "BOOLEAN", "widget": {"name": "ground_negative"}, "link": null},
+        {"name": "system_prompt", "type": "STRING", "widget": {"name": "system_prompt"}, "link": null}
+      ],
+      "outputs": [
+        {"name": "positive", "type": "CONDITIONING", "links": [9]},
+        {"name": "negative", "type": "CONDITIONING", "links": [10]}
+      ],
+      "properties": {"Node name for S&R": "Krea2UniDepthGroundedPrompt"},
+      "widgets_values": [
+        "Keep the composition and identity, but recolor the chair to matte blue.",
+        "",
+        768,
+        true,
+        "Describe the image by detailing the color, shape, size, texture, quantity, text, spatial relationships of the objects and background:"
+      ]
+    },
+    {
+      "id": 8,
+      "type": "EmptySD3LatentImage",
+      "pos": [830, 560],
+      "size": [270, 105],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {"name": "width", "type": "INT", "widget": {"name": "width"}, "link": null},
+        {"name": "height", "type": "INT", "widget": {"name": "height"}, "link": null},
+        {"name": "batch_size", "type": "INT", "widget": {"name": "batch_size"}, "link": null}
+      ],
+      "outputs": [{"name": "LATENT", "type": "LATENT", "links": [11]}],
+      "properties": {"Node name for S&R": "EmptySD3LatentImage"},
+      "widgets_values": [1024, 1024, 1]
+    },
+    {
+      "id": 9,
+      "type": "Krea2UniDepthApplyReferences",
+      "pos": [1300, 180],
+      "size": [420, 390],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {"name": "positive", "type": "CONDITIONING", "link": 9},
+        {"name": "negative", "type": "CONDITIONING", "link": 10},
+        {"name": "vae", "type": "VAE", "link": 4},
+        {"name": "target_latent", "type": "LATENT", "link": 11},
+        {"name": "references", "type": "KREA2_UNIDEPTH_REFERENCES", "link": 8},
+        {"name": "reference_mode", "type": "COMBO", "widget": {"name": "reference_mode"}, "link": null},
+        {"name": "negative_policy", "type": "COMBO", "widget": {"name": "negative_policy"}, "link": null},
+        {"name": "start_percent", "type": "FLOAT", "widget": {"name": "start_percent"}, "link": null},
+        {"name": "end_percent", "type": "FLOAT", "widget": {"name": "end_percent"}, "link": null}
+      ],
+      "outputs": [
+        {"name": "positive", "type": "CONDITIONING", "links": [12]},
+        {"name": "negative", "type": "CONDITIONING", "links": [13]},
+        {"name": "target_latent", "type": "LATENT", "links": [14]},
+        {"name": "prepared_references", "type": "IMAGE", "links": null},
+        {"name": "reference_count", "type": "INT", "links": null}
+      ],
+      "properties": {"Node name for S&R": "Krea2UniDepthApplyReferences"},
+      "widgets_values": ["edit / shared timestep", "same reference", 0.0, 1.0]
+    },
+    {
+      "id": 10,
+      "type": "KSampler",
+      "pos": [1770, 130],
+      "size": [315, 475],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [
+        {"name": "model", "type": "MODEL", "link": 2},
+        {"name": "positive", "type": "CONDITIONING", "link": 12},
+        {"name": "negative", "type": "CONDITIONING", "link": 13},
+        {"name": "latent_image", "type": "LATENT", "link": 14},
+        {"name": "seed", "type": "INT", "widget": {"name": "seed"}, "link": null},
+        {"name": "steps", "type": "INT", "widget": {"name": "steps"}, "link": null},
+        {"name": "cfg", "type": "FLOAT", "widget": {"name": "cfg"}, "link": null},
+        {"name": "sampler_name", "type": "COMBO", "widget": {"name": "sampler_name"}, "link": null},
+        {"name": "scheduler", "type": "COMBO", "widget": {"name": "scheduler"}, "link": null},
+        {"name": "denoise", "type": "FLOAT", "widget": {"name": "denoise"}, "link": null}
+      ],
+      "outputs": [{"name": "LATENT", "type": "LATENT", "links": [15]}],
+      "properties": {"Node name for S&R": "KSampler"},
+      "widgets_values": [0, "randomize", 8, 1.0, "euler", "simple", 1.0]
+    },
+    {
+      "id": 11,
+      "type": "VAEDecode",
+      "pos": [2130, 150],
+      "size": [220, 46],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "inputs": [
+        {"name": "samples", "type": "LATENT", "link": 15},
+        {"name": "vae", "type": "VAE", "link": 5}
+      ],
+      "outputs": [{"name": "IMAGE", "type": "IMAGE", "links": [16]}],
+      "properties": {"Node name for S&R": "VAEDecode"},
+      "widgets_values": []
+    },
+    {
+      "id": 12,
+      "type": "SaveImage",
+      "pos": [2390, 90],
+      "size": [390, 400],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "inputs": [
+        {"name": "images", "type": "IMAGE", "link": 16},
+        {"name": "filename_prefix", "type": "STRING", "widget": {"name": "filename_prefix"}, "link": null}
+      ],
+      "outputs": [],
+      "properties": {"Node name for S&R": "SaveImage"},
+      "widgets_values": ["Krea2_UniDepth_Edit"]
+    },
+    {
+      "id": 13,
+      "type": "MarkdownNote",
+      "pos": [1300, 630],
+      "size": [600, 250],
+      "flags": {},
+      "order": 11,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": ["### Krea2-UniDepth edit mode\n\n- This workflow uses shared-timestep reference tokens.\n- Start with every LoRA section at 1.0.\n- Keep source and target aspect ratios equal when possible.\n- The source image reaches Krea2 through grounded semantics and VAE appearance tokens.\n- Chain another Reference Stack node for a second ordered reference."]
+    }
+  ],
+  "links": [
+    [1, 1, 0, 2, 0, "MODEL"],
+    [2, 2, 0, 10, 0, "MODEL"],
+    [3, 3, 0, 7, 0, "CLIP"],
+    [4, 4, 0, 9, 2, "VAE"],
+    [5, 4, 0, 11, 1, "VAE"],
+    [6, 5, 0, 6, 0, "IMAGE"],
+    [7, 6, 0, 7, 3, "KREA2_UNIDEPTH_REFERENCES"],
+    [8, 6, 0, 9, 4, "KREA2_UNIDEPTH_REFERENCES"],
+    [9, 7, 0, 9, 0, "CONDITIONING"],
+    [10, 7, 1, 9, 1, "CONDITIONING"],
+    [11, 8, 0, 9, 3, "LATENT"],
+    [12, 9, 0, 10, 1, "CONDITIONING"],
+    [13, 9, 1, 10, 2, "CONDITIONING"],
+    [14, 9, 2, 10, 3, "LATENT"],
+    [15, 10, 0, 11, 0, "LATENT"],
+    [16, 11, 0, 12, 0, "IMAGE"]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {"ds": {"scale": 0.72, "offset": [60, 180]}},
+  "version": 0.4
+}

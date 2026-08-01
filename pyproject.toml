@@ -1,0 +1,12 @@
+[project]
+name = "comfyui-krea2-unidepth"
+description = "Krea2-UniDepth native functional depth and image-reference conditioning."
+version = "0.3.0"
+license = { file = "LICENSE" }
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+classifiers = ["License :: OSI Approved :: Apache Software License"]
+
+[tool.comfy]
+DisplayName = "Krea2-UniDepth"
