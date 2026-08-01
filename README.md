@@ -1,24 +1,18 @@
 # Krea2-UniDepth
 
-Krea2-UniDepth is a clean-room ComfyUI implementation for functional Krea2 depth LoRAs and reference-image editing. It uses the native Krea2 reference-token path in current ComfyUI and adds inference controls designed specifically for depth fidelity.
+Krea2-UniDepth provides native functional depth and image-reference conditioning for Krea2 in ComfyUI. It adds calibrated depth preparation, exact reference geometry, adjustable LoRA sections, prompt grounding, and reference-image editing without replacing Krea2's model forward.
 
-It does not replace the Krea2 forward pass. ComfyUI remains responsible for model execution, quantized operations, attention, memory management, LoRA patching, and offloading.
+## Depth model download
 
-## What is improved without training
+**[Download the Krea2-UniDepth depth model from Hugging Face](https://huggingface.co/cicalooo/krea2_unidepth_depth)**
 
-The learned capability inside a LoRA cannot be expanded without training, but its usable result can be improved by presenting a cleaner signal and applying its adapters more selectively. Krea2-UniDepth adds:
+Place the downloaded `.safetensors` file in your configured ComfyUI LoRA directory, for example:
 
-- robust per-image percentile calibration, so a few outliers do not flatten the useful depth range;
-- gamma and explicit near/far polarity control;
-- optional edge-preserving denoising before VAE encoding;
-- exact target-size fitting in pixel space, with no latent interpolation;
-- independent LoRA strengths for early, middle, late, and text-fusion sections;
-- independent attention and MLP adapter strengths;
-- exact conditioning start/end ranges;
-- optional Qwen3-VL grounding alongside VAE reference tokens;
-- ordered multi-reference edit conditioning.
+```text
+ComfyUI/models/loras/krea2/
+```
 
-All LoRA section controls at `1.0` reproduce the ordinary native model-only LoRA application. This is the correct baseline before tuning.
+The included depth workflow expects `krea2_unidepth_depth_exp_v1.safetensors`. If your downloaded filename differs, select it in the **Krea2-UniDepth Functional LoRA Loader** dropdown.
 
 ## Requirements
 
@@ -27,17 +21,13 @@ All LoRA section controls at `1.0` reproduce the ordinary native model-only LoRA
 - Native Krea2 INT8 base weights are the supported minimum for depth and edit functions.
 - Krea2 CLIP loaded with type `krea2` and a complete Qwen3-VL 4B text encoder.
 - Qwen Image VAE.
-- A compatible functional Krea2 LoRA.
+- The compatible functional depth LoRA linked above.
 
 No additional Python packages are required.
 
-Version 0.2.1 stores the large LoRA file cache at module scope, which is compatible with ComfyUI's locked V3 node clones.
-
-The validated functional depth adapter contains 512 BF16 LoRA tensors, rank 128, and covers all 28 Krea2 image-transformer blocks plus both layerwise and both refiner text-fusion blocks.
-
 ## Installation
 
-Copy this folder to:
+Copy this repository to:
 
 ```text
 ComfyUI/custom_nodes/ComfyUI-Krea2-UniDepth
@@ -62,56 +52,85 @@ CLIPLoader (type: krea2)
   -> KSampler positive / negative / latent_image
 ```
 
-Use the calibrated guide for both grounded prompting and depth conditioning. The depth-conditioning node VAE-encodes it at the target's exact dimensions and attaches it as clean timestep-zero reference tokens.
+Use the calibrated guide for both grounded prompting and depth conditioning. The conditioning node VAE-encodes it at the target's exact dimensions and attaches it as clean timestep-zero reference tokens.
 
-Suggested Turbo baseline:
+### Recommended starting settings
 
-- 8 steps, CFG 1, Euler, simple scheduler;
-- LoRA base and every section/component strength at `1.0`;
-- calibration at 1st/99th percentiles, gamma `1.0`, polarity `keep`;
-- smoothing disabled initially;
-- reference range `0.0-1.0`.
+- 8 steps, CFG 1, Euler, simple scheduler.
+- LoRA base and every section/component strength at `1.0`.
+- Calibration at 1st/99th percentiles, gamma `1.0`, polarity `keep`.
+- Smoothing disabled initially.
+- Reference range `0.0-1.0`.
 
-## Tuning order
+## Prompt-led depth outpainting
 
-Change one family at a time on a fixed seed.
+Krea2-UniDepth can produce useful prompt-led outpainting without a dedicated positional outpainting path:
 
-1. Confirm polarity. If depth appears reversed, use `invert` in the calibration node.
+- set the UniDepth LoRA strength to `0.9`;
+- add padding around the depth guide to create unconstrained canvas - `letterbox` is one convenient option, but other padding methods may also work;
+- prompt the complete intended scene and make the continuation spatially coherent with the known composition.
+
+The padded area gives the model unconstrained canvas beyond the preserved depth composition, while the reduced LoRA strength leaves more freedom for prompt-driven continuation. This is empirical rather than registered or mask-aware outpainting, so consistency still depends on the source composition, padding, prompt, and seed.
+
+## Example workflows
+
+- `workflows/krea2_unidepth_depth.json`
+- `workflows/krea2_unidepth_edit.json`
+
+The depth workflow is pre-wired through calibration and the section-aware LoRA loader. Select equivalent model, encoder, VAE, and LoRA filenames if your configured names differ.
+
+<details>
+<summary><strong>What Krea2-UniDepth adds</strong></summary>
+
+- Robust per-image percentile calibration so outliers do not flatten the useful depth range.
+- Gamma and explicit near/far polarity control.
+- Optional edge-preserving denoising before VAE encoding.
+- Exact target-size fitting in pixel space with no latent interpolation.
+- Independent LoRA strengths for early, middle, late, and text-fusion sections.
+- Independent attention and MLP adapter strengths.
+- Exact conditioning start/end ranges.
+- Optional Qwen3-VL grounding alongside VAE reference tokens.
+- Ordered multi-reference edit conditioning.
+
+All LoRA controls at `1.0` reproduce ordinary native model-only LoRA application and are the correct baseline before tuning.
+
+</details>
+
+<details>
+<summary><strong>Depth calibration and tuning</strong></summary>
+
+Change one family at a time on a fixed seed:
+
+1. Confirm polarity. If depth appears reversed, use `invert`.
 2. Adjust percentile clipping. Try 0.5/99.5 for gentle calibration or 2/98 for stronger contrast recovery.
 3. Adjust gamma. Below `1.0` lifts darker depth levels; above `1.0` suppresses them.
 4. For noisy or banded maps, try smoothing radius 2-4, strength 0.25-0.5, epsilon 0.005-0.02.
-5. Adjust `end_percent` in Depth Conditioning. A range around 0.65-0.85 can preserve structure while allowing more late texture freedom.
-6. Only then tune LoRA sections in small steps, normally 0.05-0.15.
+5. Adjust `end_percent`. Approximately 0.65-0.85 can preserve structure while allowing more late texture freedom.
+6. Only then tune LoRA sections in small increments, normally 0.05-0.15.
 
-Layer controls are multipliers, not separate LoRAs. Effective strength is:
+Layer controls are multipliers:
 
 ```text
-base_strength × section_strength × component_strength
+effective strength = base strength x section strength x component strength
 ```
 
 For example, base `1.0`, early `1.1`, and attention `0.9` applies early attention adapters at `0.99`.
 
-## Geometry
+</details>
 
-- `center_crop`: preserves aspect ratio, fills the target, then crops centrally. Recommended default.
+<details>
+<summary><strong>Geometry options</strong></summary>
+
+- `center_crop`: preserves aspect ratio, fills the target, then crops centrally.
 - `letterbox`: preserves the full map and pads to the target aspect ratio.
-- `stretch`: forces the map to target geometry. Use only when aspect ratios are already close or distortion is intentional.
+- `stretch`: forces the map to target geometry; best reserved for closely matched aspect ratios or intentional distortion.
 
 If `target_latent` is connected, it determines output geometry. Otherwise Krea2-UniDepth creates a native image-like Krea2 latent shaped `B,C,1,H,W`. Connected 4D latents are promoted automatically.
 
-### Empirical depth outpainting
+</details>
 
-Krea2-UniDepth can also produce useful prompt-led outpainting without a dedicated positional outpainting path. A confirmed starting recipe is:
-
-- set the UniDepth LoRA strength to `0.9`;
-- add padding around the depth guide to create unconstrained canvas; `letterbox` is one convenient option, but other padding methods are also expected to work;
-- prompt the complete intended scene and make the continuation spatially coherent with the known composition.
-
-The padded area gives the model unconstrained canvas beyond the preserved depth composition, while the reduced LoRA strength leaves more freedom for prompt-driven continuation. This is an empirical behavior rather than registered or mask-aware outpainting, so consistency still depends on the source composition, padding method and direction, prompt, and seed.
-
-## Native edit mode
-
-The same package supports functional edit LoRAs:
+<details>
+<summary><strong>Reference-image edit mode</strong></summary>
 
 ```text
 LoadImage -> Krea2-UniDepth Reference Stack
@@ -122,35 +141,33 @@ EmptySD3LatentImage -----------> Apply References.target_latent
 VAELoader ---------------------> Apply References.vae
 ```
 
-Select `edit / shared timestep` when the edit LoRA was trained with the source reference on the live diffusion timestep. Select `depth / clean t=0` for depth-style functional LoRAs trained with clean reference tokens.
+Select `edit / shared timestep` when an edit LoRA was trained with its source reference on the live diffusion timestep. Select `depth / clean t=0` for functional LoRAs trained with clean reference tokens.
 
-The stack is ordered and chainable. Reference one receives frame index 1, reference two receives frame index 2, and so on. References are fitted and encoded independently at the final target geometry.
+The reference stack is ordered and chainable. Each reference is fitted and encoded independently at the final target geometry.
 
-## Nodes
+</details>
 
-- **Krea2-UniDepth Functional LoRA Loader** — native ComfyUI model cloning and patching with section/component multipliers and a patch report.
-- **Krea2-UniDepth Calibrate Guide** — robust contrast, gamma, polarity, and edge-preserving smoothing.
-- **Krea2-UniDepth Conditioning** — exact geometry, VAE encode, clean timestep-zero reference conditioning, and target latent creation.
-- **Krea2-UniDepth Reference Stack** — typed ordered references for edit workflows.
-- **Krea2-UniDepth Apply References** — native clean- or shared-timestep reference application.
-- **Krea2-UniDepth Grounded Prompt** — positive and negative Qwen3-VL grounding with explicit Krea2 image placeholders.
+<details>
+<summary><strong>Node reference</strong></summary>
 
-## Example workflows
+- **Krea2-UniDepth Functional LoRA Loader** - native ComfyUI model cloning and patching with section/component multipliers and a patch report.
+- **Krea2-UniDepth Calibrate Guide** - robust contrast, gamma, polarity, and edge-preserving smoothing.
+- **Krea2-UniDepth Conditioning** - exact geometry, VAE encoding, clean timestep-zero reference conditioning, and target latent creation.
+- **Krea2-UniDepth Reference Stack** - typed ordered references for edit workflows.
+- **Krea2-UniDepth Apply References** - native clean- or shared-timestep reference application.
+- **Krea2-UniDepth Grounded Prompt** - positive and negative Qwen3-VL grounding with explicit Krea2 image placeholders.
 
-- `workflows/krea2_unidepth_depth.json`
-- `workflows/krea2_unidepth_edit.json`
+</details>
 
-The depth example is pre-wired through calibration and the section-aware LoRA loader. Model dropdown values reflect the validation machine; select equivalent files if your configured names differ.
+<details>
+<summary><strong>Implementation notes</strong></summary>
 
-## Testing
+The project leaves model execution, quantized operations, attention, memory management, LoRA patching, and offloading with ComfyUI. Its LoRA cache is module-scoped for compatibility with locked V3 node clones.
 
-From the ComfyUI root:
+The validated functional depth adapter contains 512 BF16 tensors at rank 128 and covers all 28 Krea2 image-transformer blocks plus both layerwise and both refiner text-fusion blocks.
 
-```powershell
-$env:PYTHONPATH = (Get-Location).Path
-& .\.venv\Scripts\python.exe <project>\tests\run.py
-```
+</details>
 
 ## License
 
-Krea2-UniDepth code, documentation, tests, and workflows are licensed under the Apache License 2.0. Model weights are not distributed by this repository and retain their respective licenses.
+Krea2-UniDepth code, documentation, tests, and workflows are licensed under the Apache License 2.0. Model weights are distributed separately and retain their respective licenses.
