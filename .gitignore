@@ -3,3 +3,5 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 *.log
+workflows/krea2_unidepth_edit_subgraphs_tidy.json
+workflows/krea2_unidepth_depth_subgraphs_tidy.json

@@ -1,6 +1,6 @@
 {
-  "last_node_id": 13,
-  "last_link_id": 16,
+  "last_node_id": 14,
+  "last_link_id": 17,
   "nodes": [
     {
       "id": 1,
@@ -107,19 +107,18 @@
         {"name": "references", "type": "KREA2_UNIDEPTH_REFERENCES", "link": null},
         {"name": "fit_mode", "type": "COMBO", "widget": {"name": "fit_mode"}, "link": null},
         {"name": "image_mode", "type": "COMBO", "widget": {"name": "image_mode"}, "link": null},
-        {"name": "vision_grounding", "type": "BOOLEAN", "widget": {"name": "vision_grounding"}, "link": null},
         {"name": "pad_value", "type": "FLOAT", "widget": {"name": "pad_value"}, "link": null}
       ],
       "outputs": [
-        {"name": "references", "type": "KREA2_UNIDEPTH_REFERENCES", "links": [7, 8]},
+        {"name": "references", "type": "KREA2_UNIDEPTH_REFERENCES", "links": [8]},
         {"name": "count", "type": "INT", "links": null}
       ],
       "properties": {"Node name for S&R": "Krea2UniDepthReferenceStack"},
-      "widgets_values": ["center_crop", "rgb", true, 0.0]
+      "widgets_values": ["center_crop", "rgb", 0.0]
     },
     {
       "id": 7,
-      "type": "Krea2UniDepthGroundedPrompt",
+      "type": "CLIPTextEncode",
       "pos": [830, 170],
       "size": [430, 320],
       "flags": {},
@@ -127,26 +126,13 @@
       "mode": 0,
       "inputs": [
         {"name": "clip", "type": "CLIP", "link": 3},
-        {"name": "positive_prompt", "type": "STRING", "widget": {"name": "positive_prompt"}, "link": null},
-        {"name": "negative_prompt", "type": "STRING", "widget": {"name": "negative_prompt"}, "link": null},
-        {"name": "references", "type": "KREA2_UNIDEPTH_REFERENCES", "link": 7},
-        {"name": "image", "type": "IMAGE", "link": null},
-        {"name": "grounding_longest_edge", "type": "INT", "widget": {"name": "grounding_longest_edge"}, "link": null},
-        {"name": "ground_negative", "type": "BOOLEAN", "widget": {"name": "ground_negative"}, "link": null},
-        {"name": "system_prompt", "type": "STRING", "widget": {"name": "system_prompt"}, "link": null}
+        {"name": "text", "type": "STRING", "widget": {"name": "text"}, "link": null}
       ],
       "outputs": [
-        {"name": "positive", "type": "CONDITIONING", "links": [9]},
-        {"name": "negative", "type": "CONDITIONING", "links": [10]}
+        {"name": "CONDITIONING", "type": "CONDITIONING", "links": [9]}
       ],
-      "properties": {"Node name for S&R": "Krea2UniDepthGroundedPrompt"},
-      "widgets_values": [
-        "Keep the composition and identity, but recolor the chair to matte blue.",
-        "",
-        768,
-        true,
-        "Describe the image by detailing the color, shape, size, texture, quantity, text, spatial relationships of the objects and background:"
-      ]
+      "properties": {"Node name for S&R": "CLIPTextEncode"},
+      "widgets_values": ["Keep the composition and identity, but recolor the chair to matte blue."]
     },
     {
       "id": 8,
@@ -261,7 +247,23 @@
       "inputs": [],
       "outputs": [],
       "properties": {},
-      "widgets_values": ["### Krea2-UniDepth edit mode\n\n- This workflow uses shared-timestep reference tokens.\n- Start with every LoRA section at 1.0.\n- Keep source and target aspect ratios equal when possible.\n- The source image reaches Krea2 through grounded semantics and VAE appearance tokens.\n- Chain another Reference Stack node for a second ordered reference."]
+      "widgets_values": ["### Krea2-UniDepth edit mode\n\n- This workflow uses shared-timestep reference tokens.\n- Start with every LoRA section at 1.0.\n- Keep source and target aspect ratios equal when possible.\n- Normal CLIP Text Encode supplies text; the reference stack supplies image appearance tokens.\n- Chain another Reference Stack node for a second ordered reference."]
+    },
+    {
+      "id": 14,
+      "type": "CLIPTextEncode",
+      "pos": [830, 500],
+      "size": [430, 200],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {"name": "clip", "type": "CLIP", "link": 17},
+        {"name": "text", "type": "STRING", "widget": {"name": "text"}, "link": null}
+      ],
+      "outputs": [{"name": "CONDITIONING", "type": "CONDITIONING", "links": [10]}],
+      "properties": {"Node name for S&R": "CLIPTextEncode"},
+      "widgets_values": [""]
     }
   ],
   "links": [
@@ -271,16 +273,16 @@
     [4, 4, 0, 9, 2, "VAE"],
     [5, 4, 0, 11, 1, "VAE"],
     [6, 5, 0, 6, 0, "IMAGE"],
-    [7, 6, 0, 7, 3, "KREA2_UNIDEPTH_REFERENCES"],
     [8, 6, 0, 9, 4, "KREA2_UNIDEPTH_REFERENCES"],
     [9, 7, 0, 9, 0, "CONDITIONING"],
-    [10, 7, 1, 9, 1, "CONDITIONING"],
+    [10, 14, 0, 9, 1, "CONDITIONING"],
     [11, 8, 0, 9, 3, "LATENT"],
     [12, 9, 0, 10, 1, "CONDITIONING"],
     [13, 9, 1, 10, 2, "CONDITIONING"],
     [14, 9, 2, 10, 3, "LATENT"],
     [15, 10, 0, 11, 0, "LATENT"],
-    [16, 11, 0, 12, 0, "IMAGE"]
+    [16, 11, 0, 12, 0, "IMAGE"],
+    [17, 3, 0, 14, 0, "CLIP"]
   ],
   "groups": [],
   "config": {},

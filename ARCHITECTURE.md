@@ -5,11 +5,11 @@
 The project prepares pixels, encodes references, attaches standard conditioning metadata, and optionally controls native LoRA patch strengths. It does not replace Krea2 execution.
 
 ```text
-depth IMAGE
-  -> robust calibration
+depth IMAGE + optional source IMAGE + optional reference stack
+  -> optional robust depth calibration
   -> exact pixel-space fit to target geometry
   -> Qwen Image VAE
-  -> reference latent list
+  -> ordered reference latent list (depth first, then image, then stack)
   -> CONDITIONING metadata
        reference_latents
        reference_latents_method

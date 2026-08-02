@@ -1,6 +1,6 @@
 # Krea2-UniDepth
 
-Krea2-UniDepth provides native functional depth and image-reference conditioning for Krea2 in ComfyUI. It adds calibrated depth preparation, exact reference geometry, adjustable LoRA sections, prompt grounding, and reference-image editing without replacing Krea2's model forward.
+Krea2-UniDepth provides native functional depth and image-reference conditioning for Krea2 in ComfyUI. It consumes ready-made depth maps, provides exact reference geometry, adjustable LoRA sections, and reference-image editing without replacing Krea2's model forward.
 
 ## Depth model download
 
@@ -12,7 +12,7 @@ Place the downloaded `.safetensors` file in your configured ComfyUI LoRA directo
 ComfyUI/models/loras/krea2/
 ```
 
-The included depth workflow expects `krea2_unidepth_depth_exp_v1.safetensors`. If your downloaded filename differs, select it in the **Krea2-UniDepth Functional LoRA Loader** dropdown.
+Select any LoRA in the **Krea2-UniDepth Functional LoRA Loader**. For depth generation, use a LoRA trained on depth. The loader does not enforce a filename or reject an incompatible selection; its patch report will show when zero adapters mapped.
 
 ## Requirements
 
@@ -21,7 +21,7 @@ The included depth workflow expects `krea2_unidepth_depth_exp_v1.safetensors`. I
 - Native Krea2 INT8 base weights are the supported minimum for depth and edit functions.
 - Krea2 CLIP loaded with type `krea2` and a complete Qwen3-VL 4B text encoder.
 - Qwen Image VAE.
-- The compatible functional depth LoRA linked above.
+- A functional LoRA trained on depth (the linked model is the tested option).
 
 No additional Python packages are required.
 
@@ -33,7 +33,7 @@ Copy this repository to:
 ComfyUI/custom_nodes/ComfyUI-Krea2-UniDepth
 ```
 
-Restart ComfyUI. Six nodes appear in the `Krea2-UniDepth` category.
+Restart ComfyUI. Five nodes appear in the `Krea2-UniDepth` category.
 
 ## Recommended depth workflow
 
@@ -42,24 +42,24 @@ UNETLoader (Krea2 FP8 recommended)
   -> Krea2-UniDepth Functional LoRA Loader
   -> KSampler.model
 
-LoadImage (depth map)
-  -> Krea2-UniDepth Calibrate Guide
+Depth Anything or another depth preprocessor
   -> Krea2-UniDepth Conditioning.depth_image
 
 CLIPLoader (type: krea2)
-  -> Krea2-UniDepth Grounded Prompt
+  -> CLIP Text Encode (positive and negative)
   -> Krea2-UniDepth Conditioning
   -> KSampler positive / negative / latent_image
 ```
 
-Use the calibrated guide for both grounded prompting and depth conditioning. The conditioning node VAE-encodes it at the target's exact dimensions and attaches it as clean timestep-zero reference tokens.
+Feed the completed depth map directly to Conditioning. It is preserved as supplied except for the selected geometry fit, then VAE-encoded and attached as clean timestep-zero reference tokens. If a map needs correction, enable the advanced built-in calibration controls; no extra node is required.
+
+Conditioning also accepts an optional source `image` and an ordered `references` stack. These are fitted to the target, VAE-encoded, and appended after the depth map in Krea2's native clean-reference path. This can retain source composition and appearance while normal CLIP Text Encode supplies the prompt. The direct image is the convenient single-reference input; use Reference Stack for multiple images or per-image fit settings.
 
 ### Recommended starting settings
 
 - 8 steps, CFG 1, Euler, simple scheduler.
 - LoRA base and every section/component strength at `1.0`.
-- Calibration at 1st/99th percentiles, gamma `1.0`, polarity `keep`.
-- Smoothing disabled initially.
+- Built-in calibration off for an already prepared map.
 - Reference range `0.0-1.0`.
 
 ## Prompt-led depth outpainting
@@ -77,7 +77,7 @@ The padded area gives the model unconstrained canvas beyond the preserved depth 
 - `workflows/krea2_unidepth_depth.json`
 - `workflows/krea2_unidepth_edit.json`
 
-The depth workflow is pre-wired through calibration and the section-aware LoRA loader. Select equivalent model, encoder, VAE, and LoRA filenames if your configured names differ.
+The depth workflow is pre-wired through the section-aware LoRA loader. Select equivalent model, encoder, VAE, and LoRA filenames if your configured names differ.
 
 <details>
 <summary><strong>What Krea2-UniDepth adds</strong></summary>
@@ -89,7 +89,7 @@ The depth workflow is pre-wired through calibration and the section-aware LoRA l
 - Independent LoRA strengths for early, middle, late, and text-fusion sections.
 - Independent attention and MLP adapter strengths.
 - Exact conditioning start/end ranges.
-- Optional Qwen3-VL grounding alongside VAE reference tokens.
+- Optional direct and stacked image-reference inputs on the main Conditioning node.
 - Ordered multi-reference edit conditioning.
 
 All LoRA controls at `1.0` reproduce ordinary native model-only LoRA application and are the correct baseline before tuning.
@@ -136,7 +136,7 @@ If `target_latent` is connected, it determines output geometry. Otherwise Krea2-
 LoadImage -> Krea2-UniDepth Reference Stack
           -> Krea2-UniDepth Apply References
 
-Krea2-UniDepth Grounded Prompt -> Apply References
+CLIP Text Encode -------------> Apply References
 EmptySD3LatentImage -----------> Apply References.target_latent
 VAELoader ---------------------> Apply References.vae
 ```
@@ -151,11 +151,10 @@ The reference stack is ordered and chainable. Each reference is fitted and encod
 <summary><strong>Node reference</strong></summary>
 
 - **Krea2-UniDepth Functional LoRA Loader** - native ComfyUI model cloning and patching with section/component multipliers and a patch report.
-- **Krea2-UniDepth Calibrate Guide** - robust contrast, gamma, polarity, and edge-preserving smoothing.
+- **Krea2-UniDepth Calibrate Guide** - legacy/standalone calibration; the same controls are built into Conditioning.
 - **Krea2-UniDepth Conditioning** - exact geometry, VAE encoding, clean timestep-zero reference conditioning, and target latent creation.
 - **Krea2-UniDepth Reference Stack** - typed ordered references for edit workflows.
 - **Krea2-UniDepth Apply References** - native clean- or shared-timestep reference application.
-- **Krea2-UniDepth Grounded Prompt** - positive and negative Qwen3-VL grounding with explicit Krea2 image placeholders.
 
 </details>
 

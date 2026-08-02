@@ -1,6 +1,6 @@
 {
   "last_node_id": 13,
-  "last_link_id": 16,
+  "last_link_id": 17,
   "nodes": [
     {
       "id": 1,
@@ -96,7 +96,7 @@
     },
     {
       "id": 6,
-      "type": "Krea2UniDepthGroundedPrompt",
+      "type": "CLIPTextEncode",
       "pos": [430, 200],
       "size": [430, 310],
       "flags": {},
@@ -104,26 +104,13 @@
       "mode": 0,
       "inputs": [
         {"name": "clip", "type": "CLIP", "link": 3},
-        {"name": "positive_prompt", "type": "STRING", "widget": {"name": "positive_prompt"}, "link": null},
-        {"name": "negative_prompt", "type": "STRING", "widget": {"name": "negative_prompt"}, "link": null},
-        {"name": "references", "type": "KREA2_UNIDEPTH_REFERENCES", "link": null},
-        {"name": "image", "type": "IMAGE", "link": 6},
-        {"name": "grounding_longest_edge", "type": "INT", "widget": {"name": "grounding_longest_edge"}, "link": null},
-        {"name": "ground_negative", "type": "BOOLEAN", "widget": {"name": "ground_negative"}, "link": null},
-        {"name": "system_prompt", "type": "STRING", "widget": {"name": "system_prompt"}, "link": null}
+        {"name": "text", "type": "STRING", "widget": {"name": "text"}, "link": null}
       ],
       "outputs": [
-        {"name": "positive", "type": "CONDITIONING", "links": [8]},
-        {"name": "negative", "type": "CONDITIONING", "links": [9]}
+        {"name": "CONDITIONING", "type": "CONDITIONING", "links": [8]}
       ],
-      "properties": {"Node name for S&R": "Krea2UniDepthGroundedPrompt"},
-      "widgets_values": [
-        "Generate a detailed realistic image that follows the supplied depth structure.",
-        "",
-        768,
-        true,
-        "Describe the image by detailing the color, shape, size, texture, quantity, text, spatial relationships of the objects and background:"
-      ]
+      "properties": {"Node name for S&R": "CLIPTextEncode"},
+      "widgets_values": ["Generate a detailed realistic image that follows the supplied depth structure."]
     },
     {
       "id": 7,
@@ -137,17 +124,26 @@
         {"name": "positive", "type": "CONDITIONING", "link": 8},
         {"name": "negative", "type": "CONDITIONING", "link": 9},
         {"name": "vae", "type": "VAE", "link": 4},
-        {"name": "depth_image", "type": "IMAGE", "link": 16},
+        {"name": "depth_image", "type": "IMAGE", "link": 7},
+        {"name": "image", "type": "IMAGE", "link": null},
+        {"name": "references", "type": "KREA2_UNIDEPTH_REFERENCES", "link": null},
         {"name": "width", "type": "INT", "widget": {"name": "width"}, "link": null},
         {"name": "height", "type": "INT", "widget": {"name": "height"}, "link": null},
         {"name": "batch_size", "type": "INT", "widget": {"name": "batch_size"}, "link": null},
         {"name": "fit_mode", "type": "COMBO", "widget": {"name": "fit_mode"}, "link": null},
-        {"name": "depth_preprocess", "type": "COMBO", "widget": {"name": "depth_preprocess"}, "link": null},
         {"name": "negative_policy", "type": "COMBO", "widget": {"name": "negative_policy"}, "link": null},
         {"name": "target_latent", "type": "LATENT", "link": null},
         {"name": "start_percent", "type": "FLOAT", "widget": {"name": "start_percent"}, "link": null},
         {"name": "end_percent", "type": "FLOAT", "widget": {"name": "end_percent"}, "link": null},
-        {"name": "pad_value", "type": "FLOAT", "widget": {"name": "pad_value"}, "link": null}
+        {"name": "pad_value", "type": "FLOAT", "widget": {"name": "pad_value"}, "link": null},
+        {"name": "calibrate", "type": "BOOLEAN", "widget": {"name": "calibrate"}, "link": null},
+        {"name": "low_percent", "type": "FLOAT", "widget": {"name": "low_percent"}, "link": null},
+        {"name": "high_percent", "type": "FLOAT", "widget": {"name": "high_percent"}, "link": null},
+        {"name": "gamma", "type": "FLOAT", "widget": {"name": "gamma"}, "link": null},
+        {"name": "polarity", "type": "COMBO", "widget": {"name": "polarity"}, "link": null},
+        {"name": "smoothing_radius", "type": "INT", "widget": {"name": "smoothing_radius"}, "link": null},
+        {"name": "smoothing_strength", "type": "FLOAT", "widget": {"name": "smoothing_strength"}, "link": null},
+        {"name": "edge_epsilon", "type": "FLOAT", "widget": {"name": "edge_epsilon"}, "link": null}
       ],
       "outputs": [
         {"name": "positive", "type": "CONDITIONING", "links": [10]},
@@ -157,7 +153,23 @@
         {"name": "reference_latent", "type": "LATENT", "links": null}
       ],
       "properties": {"Node name for S&R": "Krea2UniDepthConditioning"},
-      "widgets_values": [1024, 1024, 1, "center_crop", "depth_grayscale", "same reference", 0.0, 1.0, 0.0]
+      "widgets_values": [1024, 1024, 1, "center_crop", "same reference", 0.0, 1.0, 0.0, false, 1.0, 99.0, 1.0, "keep", 0, 0.0, 0.01]
+    },
+    {
+      "id": 13,
+      "type": "CLIPTextEncode",
+      "pos": [430, 520],
+      "size": [430, 200],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {"name": "clip", "type": "CLIP", "link": 17},
+        {"name": "text", "type": "STRING", "widget": {"name": "text"}, "link": null}
+      ],
+      "outputs": [{"name": "CONDITIONING", "type": "CONDITIONING", "links": [9]}],
+      "properties": {"Node name for S&R": "CLIPTextEncode"},
+      "widgets_values": [""]
     },
     {
       "id": 8,
@@ -239,29 +251,7 @@
       "inputs": [],
       "outputs": [],
       "properties": {},
-      "widgets_values": ["### Krea2-UniDepth\n\n- FP8 base recommended; native INT8 is the supported floor.\n- Start with every LoRA section at 1.0.\n- Calibrate percentiles before changing layer strengths.\n- Turbo starting point: 8 steps, CFG 1, Euler/simple.\n- Try end_percent 0.65-1.0 for structure/detail balance."]
-    },
-    {
-      "id": 13,
-      "type": "Krea2UniDepthCalibrate",
-      "pos": [420, 560],
-      "size": [390, 300],
-      "flags": {},
-      "order": 4,
-      "mode": 0,
-      "inputs": [
-        {"name": "depth_image", "type": "IMAGE", "link": 7},
-        {"name": "low_percent", "type": "FLOAT", "widget": {"name": "low_percent"}, "link": null},
-        {"name": "high_percent", "type": "FLOAT", "widget": {"name": "high_percent"}, "link": null},
-        {"name": "gamma", "type": "FLOAT", "widget": {"name": "gamma"}, "link": null},
-        {"name": "polarity", "type": "COMBO", "widget": {"name": "polarity"}, "link": null},
-        {"name": "smoothing_radius", "type": "INT", "widget": {"name": "smoothing_radius"}, "link": null},
-        {"name": "smoothing_strength", "type": "FLOAT", "widget": {"name": "smoothing_strength"}, "link": null},
-        {"name": "edge_epsilon", "type": "FLOAT", "widget": {"name": "edge_epsilon"}, "link": null}
-      ],
-      "outputs": [{"name": "calibrated_depth", "type": "IMAGE", "links": [6, 16]}],
-      "properties": {"Node name for S&R": "Krea2UniDepthCalibrate"},
-      "widgets_values": [1.0, 99.0, 1.0, "keep", 0, 0.0, 0.01]
+      "widgets_values": ["### Krea2-UniDepth\n\n- Supply a completed depth map from Depth Anything or similar.\n- Start with every LoRA section at 1.0.\n- Built-in calibration is optional and off by default.\n- Turbo starting point: 8 steps, CFG 1, Euler/simple.\n- Try end_percent 0.65-1.0 for structure/detail balance."]
     }
   ],
   "links": [
@@ -270,17 +260,16 @@
     [3, 3, 0, 6, 0, "CLIP"],
     [4, 4, 0, 7, 2, "VAE"],
     [5, 4, 0, 9, 1, "VAE"],
-    [6, 13, 0, 6, 4, "IMAGE"],
-    [7, 5, 0, 13, 0, "IMAGE"],
+    [7, 5, 0, 7, 3, "IMAGE"],
     [8, 6, 0, 7, 0, "CONDITIONING"],
-    [9, 6, 1, 7, 1, "CONDITIONING"],
+    [9, 13, 0, 7, 1, "CONDITIONING"],
     [10, 7, 0, 8, 1, "CONDITIONING"],
     [11, 7, 1, 8, 2, "CONDITIONING"],
     [12, 7, 2, 8, 3, "LATENT"],
     [13, 8, 0, 9, 0, "LATENT"],
     [14, 9, 0, 10, 0, "IMAGE"],
     [15, 7, 3, 11, 0, "IMAGE"],
-    [16, 13, 0, 7, 3, "IMAGE"]
+    [17, 3, 0, 13, 0, "CLIP"]
   ],
   "groups": [],
   "config": {},

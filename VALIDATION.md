@@ -11,7 +11,6 @@ ComfyUI's own V3 custom-node loader registered all six node IDs:
 - `Krea2UniDepthConditioning`
 - `Krea2UniDepthReferenceStack`
 - `Krea2UniDepthApplyReferences`
-- `Krea2UniDepthGroundedPrompt`
 
 Every custom node embedded in both example workflows was compared with the live registered input schema. All names and ordering match.
 
